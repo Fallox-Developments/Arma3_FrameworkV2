@@ -2,6 +2,7 @@
 /*
 	## Nikko Renolds
 	## https://github.com/Ni1kko/FrameworkV2
+	## Оптимизировано: сокращено количество SQL запросов
 */
 
 private _admins = [];
@@ -14,10 +15,16 @@ if(isClass _config)then{
 	private _use_debugconadmins = getNumber(_config >> "use_debugconadmins") isEqualTo 1;
 	private _use_databaseadmins = getNumber(_config >> "use_databaseadmins") isEqualTo 1;
 
-	//--- Load admins from database
+	//--- Load admins from database - более эффективный запрос
 	if(_use_databaseadmins)then{
-		for "_i" from 1 to 99 do {
-			_admins append (["READ", "players", [["adminlevel","pid","BEGuid"],[["adminlevel",_i+1]]],false]call MPServer_fnc_database_request);
+		// Исправлен оператор сравнения для SQL с использованием правильного формата запроса
+		_admins append (["READ", "players", [["adminlevel","pid","BEGuid"],[["adminlevel",">","0"]]],false]call MPServer_fnc_database_request);
+		
+		// Добавим проверку результата для отладки
+		if (count _admins == 0) then {
+			["Получен пустой список администраторов. Проверьте логику SQL-запроса."] call MPServer_fnc_log;
+		} else {
+			[format["Загружено администраторов: %1", count _admins]] call MPServer_fnc_log;
 		};
 	};
 
